@@ -57,7 +57,7 @@ The smoke test checks the filters and chart totals. It also sends a magnitude co
 
 ## Troubleshooting
 
-**Port 8000 is already allocated.** Run `docker ps` and look for `:8000->` in the ports column. If you recognize that container and want to stop it, run `docker stop NAME` using its actual name. Then retry `docker compose up -d`.
+
 
 **The dashboard is empty.** Select the 24-hour window and all magnitudes. If there's still no completed-poll time, check whether the producer fetched the feed and the worker processed it:
 
