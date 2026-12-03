@@ -1,0 +1,17 @@
+name: Pipeline checks
+on: [push, pull_request]
+jobs:
+  demo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      FEED_MODE: demo
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 -m unittest discover -s tests -v
+      - run: docker compose up --build -d
+      - run: docker compose exec -T api python -m tests.smoke
+      - if: failure()
+        run: docker compose logs --tail=100
+      - if: always()
+        run: docker compose down -v

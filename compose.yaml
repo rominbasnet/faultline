@@ -1,0 +1,80 @@
+name: faultline
+x-app: &app
+  image: faultline-app:local
+  build: .
+  restart: unless-stopped
+  environment: &env
+    PGHOST: db
+    PGDATABASE: faultline
+    PGUSER: faultline
+    PGPASSWORD: ${POSTGRES_PASSWORD:-faultline_local}
+    REDIS_URL: redis://cache:6379/0
+    KAFKA_SERVERS: broker:9092
+    FEED_MODE: ${FEED_MODE:-live}
+    POLL_SECONDS: ${POLL_SECONDS:-60}
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: faultline
+      POSTGRES_DB: faultline
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-faultline_local}
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "faultline", "-d", "faultline"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+  cache:
+    image: redis:7-alpine
+    command: ["redis-server", "--maxmemory", "64mb", "--maxmemory-policy", "allkeys-lru"]
+  broker:
+    image: apache/kafka:3.9.1
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://broker:9092
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@broker:9093
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT
+      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_LOG_DIRS: /var/lib/kafka/data
+      KAFKA_LOG_RETENTION_HOURS: 48
+      KAFKA_HEAP_OPTS: -Xms256m -Xmx384m
+    volumes: [kafkadata:/var/lib/kafka/data]
+  topic:
+    image: apache/kafka:3.9.1
+    depends_on: [broker]
+    restart: on-failure
+    entrypoint: ["/opt/kafka/bin/kafka-topics.sh"]
+    command: ["--bootstrap-server", "broker:9092", "--create", "--if-not-exists", "--topic", "seismic.feed.v1", "--partitions", "1", "--replication-factor", "1"]
+  schema:
+    <<: *app
+    restart: on-failure
+    command: ["python", "-m", "app.schema"]
+    depends_on:
+      db: {condition: service_healthy}
+  producer:
+    <<: *app
+    command: ["python", "-m", "app.producer"]
+    depends_on:
+      topic: {condition: service_completed_successfully}
+  worker:
+    <<: *app
+    command: ["python", "-m", "app.worker"]
+    depends_on:
+      schema: {condition: service_completed_successfully}
+      topic: {condition: service_completed_successfully}
+  api:
+    <<: *app
+    ports: ["127.0.0.1:8000:8000"]
+    depends_on:
+      schema: {condition: service_completed_successfully}
+      cache: {condition: service_started}
+volumes:
+  pgdata:
+  kafkadata:

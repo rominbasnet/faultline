@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#172922">
+  <title>Faultline · Earthquake observatory</title>
+  <link rel="stylesheet" href="/static/style.css">
+  <script defer src="/static/dashboard.js"></script>
+</head>
+<body>
+  <header>
+    <nav>
+      <strong><span class="mark" aria-hidden="true">∿</span> Faultline</strong>
+      <a href="/docs">API docs ↗</a>
+    </nav>
+  </header>
+  <main>
+    <div class="intro">
+      <div>
+        <p class="eyebrow">Seismic observatory</p>
+        <h1>Earthquake activity</h1>
+      </div>
+      <div class="controls">
+        <label>Time window
+          <select id="hours">
+            <option value="1">Past hour</option>
+            <option value="6">Past 6 hours</option>
+            <option value="24" selected>Past 24 hours</option>
+          </select>
+        </label>
+        <label>Magnitude
+          <select id="floor">
+            <option value="">All magnitudes</option>
+            <option value="2.5">M 2.5+</option>
+            <option value="4.5">M 4.5+</option>
+          </select>
+        </label>
+      </div>
+    </div>
+    <p id="status" role="status">Connecting to the feed…</p>
+    <section class="stats" aria-label="Window statistics">
+      <article><h2>Recorded events</h2><strong id="total">—</strong></article>
+      <article><h2>Strongest magnitude</h2><strong id="strongest">—</strong></article>
+      <article><h2>Median depth</h2><strong id="depth">—</strong><small> km</small></article>
+    </section>
+    <section class="activity">
+      <div class="section-title"><h2>Event frequency</h2><span id="interval"></span></div>
+      <div id="chart" role="img" aria-label="Loading event frequency"></div>
+      <div class="axis"><span id="start"></span><span id="end"></span></div>
+    </section>
+    <section class="catalog">
+      <div class="section-title"><h2>Event catalog</h2><span id="shown"></span></div>
+      <div class="scroll">
+        <table>
+          <thead>
+            <tr><th>Origin time · UTC</th><th>Location</th><th>Magnitude</th><th>Depth</th></tr>
+          </thead>
+          <tbody id="events"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+  <footer>Faultline <span>Earthquake monitoring dashboard</span></footer>
+</body>
+</html>
